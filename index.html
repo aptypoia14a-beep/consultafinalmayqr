@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultas y Reportes - Colegio Leonard Eulerd</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0A6EB4 0%, #0859A0 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #0A6EB4;
+        }
+
+        .logo {
+            max-width: 300px;
+            margin: 0 auto 20px;
+        }
+
+        .logo img {
+            width: 100%;
+            height: auto;
+        }
+        
+        h1 {
+            color: #0A6EB4;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #555;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .motto {
+            text-align: center;
+            color: #0A6EB4;
+            font-weight: bold;
+            font-size: 1.2em;
+            font-style: italic;
+        }
+
+        .connection-status {
+            background: #fff3e0;
+            border: 2px solid #ff9800;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .connection-status.connected {
+            background: #e8f5e9;
+            border-color: #4caf50;
+            color: #155724;
+        }
+
+        .connection-status.disconnected {
+            background: #ffebee;
+            border-color: #f44336;
+            color: #721c24;
+        }
+
+        .loading-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #ff9800;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            z-index: 10000;
+            display: none;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .tab.active {
+            color: #0A6EB4;
+            border-bottom-color: #0A6EB4;
+            font-weight: bold;
+        }
+
+        .tab:hover {
+            color: #0A6EB4;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        .btn-primary {
+            background: #0A6EB4;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0859A0;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(10, 110, 180, 0.4);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #0A6EB4;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .status-box {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .status-box.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+        
+        .status-box.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 2px solid #f5c6cb;
+        }
+        
+        .status-box.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 2px solid #bee5eb;
+        }
+
+        .status-box.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeeba;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        table th, table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        table th {
+            background: #0A6EB4;
+            color: white;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+        }
+        
+        table tr:hover {
+            background: #f8f9fa;
+        }
+
+        table tr.highlight-red {
+            background: #f8d7da;
+        }
+
+        table tr.highlight-yellow {
+            background: #fff3cd;
+        }
+
+        table tr.highlight-green {
+            background: #d4edda;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #0A6EB4 0%, #0859A0 100%);
+            padding: 20px;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .stat-card.red {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        }
+
+        .stat-card.yellow {
+            background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+        }
+
+        .stat-card.green {
+            background: linear-gradient(135deg, #28a745 0%, #218838 100%);
+        }
+
+        .search-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .report-section {
+            background: #e3f2fd;
+            border: 2px solid #0A6EB4;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .student-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #0A6EB4;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .student-card h3 {
+            color: #0A6EB4;
+            margin-bottom: 10px;
+        }
+
+        .student-card .info-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .student-card .info-item {
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+
+        .student-card .info-item strong {
+            color: #0A6EB4;
+        }
+
+        .actions {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .filter-bar {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .filter-bar .form-group {
+            flex: 1;
+            min-width: 200px;
+            margin-bottom: 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state img {
+            width: 150px;
+            opacity: 0.5;
+            margin-bottom: 20px;
+        }
+
+        .config-panel {
+            background: #fff9e6;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .incident-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .incident-badge.falta {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .incident-badge.retardo {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .incident-badge.uniforme {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        @media screen and (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .tabs {
+                overflow-x: auto;
+            }
+            
+            .filter-bar {
+                flex-direction: column;
+            }
+
+            .filter-bar .form-group {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loadingIndicator" class="loading-indicator">🔄 Cargando...</div>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400'%3E%3Crect width='800' height='400' fill='%230A6EB4'/%3E%3Ctext x='400' y='150' font-family='Arial' font-size='60' font-weight='bold' fill='white' text-anchor='middle'%3ECOLEGIO%3C/text%3E%3Ctext x='400' y='220' font-family='Arial' font-size='80' font-weight='bold' fill='white' text-anchor='middle'%3ELEONARD%3C/text%3E%3Ctext x='400' y='290' font-family='Arial' font-size='80' font-weight='bold' fill='white' text-anchor='middle'%3EEULERD%3C/text%3E%3C/svg%3E" alt="Colegio Leonard Eulerd">
+            </div>
+            <h1>📊 Consultas y Reportes</h1>
+            <p class="subtitle">Sistema de Análisis de Asistencia</p>
+            <p class="motto">Estudia y Vencerás</p>
+        </div>
+        
+        <div id="connectionStatus" class="connection-status disconnected">
+            ⚠️ No conectado - Configure la URL en Configuración
+        </div>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('config')">⚙️ Configuración</button>
+            <button class="tab" onclick="showTab('dashboard')">📊 Dashboard</button>
+            <button class="tab" onclick="showTab('students')">👥 Consulta de Alumnos</button>
+            <button class="tab" onclick="showTab('attendance')">📅 Asistencia</button>
+            <button class="tab" onclick="showTab('incidents')">⚠️ Incidencias</button>
+            <button class="tab" onclick="showTab('reports')">📈 Reportes</button>
+        </div>
+        
+        <!-- TAB: CONFIGURACIÓN -->
+        <div id="config" class="tab-content active">
+            <h2>⚙️ Configuración de Conexión</h2>
+            
+            <div class="config-panel">
+                <h3>📡 Conectar a Google Sheets</h3>
+                <p>Esta aplicación se conecta a la misma base de datos en Google Sheets del sistema de asistencia.</p>
+                <p>Ingrese la URL del Web App de Google Apps Script:</p>
+            </div>
+            
+            <div class="form-group">
+                <label>URL del Web App:</label>
+                <input type="text" id="webAppUrl" placeholder="https://script.google.com/macros/s/...">
+            </div>
+            
+            <div class="actions">
+                <button class="btn btn-success" onclick="saveConfig()">💾 Guardar y Conectar</button>
+                <button class="btn btn-primary" onclick="testConnection()">🔌 Probar Conexión</button>
+                <button class="btn btn-primary" onclick="loadAllData()">🔄 Cargar Todos los Datos</button>
+            </div>
+            
+            <div id="configStatus"></div>
+        </div>
+        
+        <!-- TAB: DASHBOARD -->
+        <div id="dashboard" class="tab-content">
+            <h2>📊 Dashboard General</h2>
+            
+            <div class="stats-grid" id="dashboardStats"></div>
+            
+            <div class="report-section">
+                <h3>📅 Resumen del Día</h3>
+                <div id="todaySummary"></div>
+            </div>
+            
+            <div class="report-section">
+                <h3>⚠️ Alertas Recientes</h3>
+                <div id="recentAlerts"></div>
+            </div>
+        </div>
+        
+        <!-- TAB: CONSULTA DE ALUMNOS -->
+        <div id="students" class="tab-content">
+            <h2>👥 Consulta de Alumnos</h2>
+            
+            <div class="search-section">
+                <h3>🔍 Buscar Alumno</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Buscar por Nombre o CURP:</label>
+                        <input type="text" id="studentSearch" placeholder="Escriba el nombre o CURP..." onkeyup="searchStudent()">
+                    </div>
+                    <div class="form-group">
+                        <label>Filtrar por Semestre:</label>
+                        <select id="semesterFilter" onchange="filterStudents()">
+                            <option value="">Todos</option>
+                            <option value="1">1° Semestre</option>
+                            <option value="2">2° Semestre</option>
+                            <option value="3">3° Semestre</option>
+                            <option value="4">4° Semestre</option>
+                            <option value="5">5° Semestre</option>
+                            <option value="6">6° Semestre</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Filtrar por Grupo:</label>
+                        <select id="groupFilter" onchange="filterStudents()">
+                            <option value="">Todos</option>
+                            <option value="A">Grupo A</option>
+                            <option value="B">Grupo B</option>
+                            <option value="C">Grupo C</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="studentsResults"></div>
+        </div>
+        
+        <!-- TAB: ASISTENCIA -->
+        <div id="attendance" class="tab-content">
+            <h2>📅 Registros de Asistencia</h2>
+            
+            <div class="filter-bar">
+                <div class="form-group">
+                    <label>Fecha Inicio:</label>
+                    <input type="date" id="dateStart">
+                </div>
+                <div class="form-group">
+                    <label>Fecha Fin:</label>
+                    <input type="date" id="dateEnd">
+                </div>
+                <div class="form-group">
+                    <label>Buscar Alumno:</label>
+                    <input type="text" id="attendanceSearch" placeholder="Nombre o CURP...">
+                </div>
+                <button class="btn btn-primary" onclick="filterAttendance()" style="height: 46px; margin-bottom: 0;">🔍 Filtrar</button>
+                <button class="btn btn-success" onclick="exportAttendanceToCSV()" style="height: 46px; margin-bottom: 0;">📥 Exportar</button>
+            </div>
+            
+            <div id="attendanceResults"></div>
+        </div>
+        
+        <!-- TAB: INCIDENCIAS -->
+        <div id="incidents" class="tab-content">
+            <h2>⚠️ Reporte de Incidencias</h2>
+            
+            <div class="filter-bar">
+                <div class="form-group">
+                    <label>Fecha Inicio:</label>
+                    <input type="date" id="incidentDateStart">
+                </div>
+                <div class="form-group">
+                    <label>Fecha Fin:</label>
+                    <input type="date" id="incidentDateEnd">
+                </div>
+                <div class="form-group">
+                    <label>Tipo de Incidencia:</label>
+                    <select id="incidentType">
+                        <option value="">Todas</option>
+                        <option value="falta">Faltas por Impuntualidad</option>
+                        <option value="retardo">Retardos</option>
+                        <option value="uniforme">Sin Uniforme</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="filterIncidents()" style="height: 46px; margin-bottom: 0;">🔍 Filtrar</button>
+                <button class="btn btn-danger" onclick="exportIncidentsPDF()" style="height: 46px; margin-bottom: 0;">📄 Exportar PDF</button>
+            </div>
+            
+            <div id="incidentsStats" class="stats-grid"></div>
+            <div id="incidentsResults"></div>
+        </div>
+        
+        <!-- TAB: REPORTES -->
+        <div id="reports" class="tab-content">
+            <h2>📈 Reportes Personalizados</h2>
+            
+            <div class="report-section">
+                <h3>📊 Reporte de Asistencia por Periodo</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Fecha Inicio:</label>
+                        <input type="date" id="reportDateStart">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha Fin:</label>
+                        <input type="date" id="reportDateEnd">
+                    </div>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="generateAttendanceReport()">📊 Generar Reporte</button>
+                </div>
+                <div id="attendanceReportResults"></div>
+            </div>
+            
+            <div class="report-section" style="margin-top: 30px;">
+                <h3>👤 Historial Individual de Alumno</h3>
+                <div class="form-group">
+                    <label>Buscar Alumno:</label>
+                    <input type="text" id="studentHistorySearch" placeholder="Nombre o CURP..." list="studentsDatalist">
+                    <datalist id="studentsDatalist"></datalist>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="generateStudentHistory()">📋 Ver Historial</button>
+                </div>
+                <div id="studentHistoryResults"></div>
+            </div>
+            
+            <div class="report-section" style="margin-top: 30px;">
+                <h3>📅 Reporte Semanal</h3>
+                <div class="form-group">
+                    <label>Seleccionar Semana:</label>
+                    <input type="week" id="weekSelect">
+                </div>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="generateWeeklyReport()">📊 Generar Reporte Semanal</button>
+                </div>
+                <div id="weeklyReportResults"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let students = [];
+        let attendanceRecords = [];
+        let webAppUrl = '';
+        let isConnected = false;
+
+        // ========== INICIALIZACIÓN ==========
+        window.onload = function() {
+            loadConfig();
+            setDefaultDates();
+        };
+
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            const weekAgo = new Date();
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            const weekAgoStr = weekAgo.toISOString().split('T')[0];
+            
+            document.getElementById('dateStart').value = weekAgoStr;
+            document.getElementById('dateEnd').value = today;
+            document.getElementById('incidentDateStart').value = weekAgoStr;
+            document.getElementById('incidentDateEnd').value = today;
+            document.getElementById('reportDateStart').value = weekAgoStr;
+            document.getElementById('reportDateEnd').value = today;
+        }
+
+        function loadConfig() {
+            webAppUrl = localStorage.getItem('reportesWebAppUrl') || '';
+            if (webAppUrl) {
+                document.getElementById('webAppUrl').value = webAppUrl;
+                testConnection();
+            }
+        }
+
+        function saveConfig() {
+            webAppUrl = document.getElementById('webAppUrl').value.trim();
+            if (!webAppUrl) {
+                showStatus('configStatus', '❌ Por favor ingrese una URL válida', 'error');
+                return;
+            }
+            localStorage.setItem('reportesWebAppUrl', webAppUrl);
+            showStatus('configStatus', '✅ Configuración guardada. Probando conexión...', 'success');
+            testConnection();
+        }
+
+        async function testConnection() {
+            if (!webAppUrl) {
+                updateConnectionStatus(false);
+                showStatus('configStatus', '❌ Configure la URL primero', 'error');
+                return;
+            }
+            
+            showLoading(true);
+            showStatus('configStatus', '🔄 Probando conexión...', 'info');
+            
+            try {
+                const response = await fetch(webAppUrl + '?action=getStudents');
+                const data = await response.json();
+                
+                if (data.success) {
+                    isConnected = true;
+                    updateConnectionStatus(true);
+                    showStatus('configStatus', '✅ Conexión exitosa con Google Sheets', 'success');
+                    await loadAllData();
+                } else {
+                    isConnected = false;
+                    updateConnectionStatus(false);
+                    showStatus('configStatus', '❌ Error al conectar: ' + data.error, 'error');
+                }
+            } catch (error) {
+                isConnected = false;
+                updateConnectionStatus(false);
+                showStatus('configStatus', '❌ Error de conexión: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function loadAllData() {
+            if (!isConnected || !webAppUrl) {
+                alert('Por favor configure y pruebe la conexión primero');
+                showTab('config');
+                return;
+            }
+            
+            showLoading(true);
+            
+            try {
+                // Cargar alumnos
+                const studentsResponse = await fetch(webAppUrl + '?action=getStudents');
+                const studentsData = await studentsResponse.json();
+                
+                if (studentsData.success) {
+                    students = studentsData.students || [];
+                    console.log('✅ Alumnos cargados:', students.length);
+                }
+                
+                // Cargar registros
+                const recordsResponse = await fetch(webAppUrl + '?action=getRecords');
+                const recordsData = await recordsResponse.json();
+                
+                if (recordsData.success) {
+                    attendanceRecords = recordsData.records || [];
+                    console.log('✅ Registros cargados:', attendanceRecords.length);
+                }
+                
+                // Actualizar datalist para búsquedas
+                updateStudentsDatalist();
+                
+                // Actualizar dashboard
+                updateDashboard();
+                
+                showStatus('configStatus', `✅ Datos cargados: ${students.length} alumnos y ${attendanceRecords.length} registros`, 'success');
+                
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                showStatus('configStatus', '❌ Error cargando datos: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // ========== UTILIDADES ==========
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            // Cargar contenido del tab
+            if (tabName === 'dashboard') {
+                updateDashboard();
+            } else if (tabName === 'students') {
+                displayAllStudents();
+            } else if (tabName === 'attendance') {
+                filterAttendance();
+            } else if (tabName === 'incidents') {
+                filterIncidents();
+            }
+        }
+
+        function showStatus(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.className = 'status-box ' + type;
+            element.innerHTML = message;
+            element.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    element.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        function showLoading(show) {
+            const indicator = document.getElementById('loadingIndicator');
+            indicator.style.display = show ? 'block' : 'none';
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusDiv = document.getElementById('connectionStatus');
+            if (connected) {
+                statusDiv.className = 'connection-status connected';
+                statusDiv.innerHTML = '✅ Conectado a Google Sheets';
+            } else {
+                statusDiv.className = 'connection-status disconnected';
+                statusDiv.innerHTML = '⚠️ No conectado - Configure la URL en Configuración';
+            }
+        }
+
+        function parseDate(dateString) {
+            const parts = dateString.split('/');
+            return new Date(parts[2], parts[1] - 1, parts[0]);
+        }
+
+        function formatDate(date) {
+            return date.toLocaleDateString('es-MX');
+        }
+
+        function updateStudentsDatalist() {
+            const datalist = document.getElementById('studentsDatalist');
+            datalist.innerHTML = students.map(s => 
+                `<option value="${s.name} - ${s.code}">${s.name} - ${s.code}</option>`
+            ).join('');
+        }
+
+        // ========== DASHBOARD ==========
+        function updateDashboard() {
+            if (!isConnected || students.length === 0) {
+                document.getElementById('dashboardStats').innerHTML = 
+                    '<div class="empty-state"><p>Cargue los datos primero desde Configuración</p></div>';
+                return;
+            }
+            
+            const today = new Date();
+            const todayStr = today.toLocaleDateString('es-MX');
+            
+            // Registros de hoy
+            const todayRecords = attendanceRecords.filter(r => r.date === todayStr);
+            const todayEntries = todayRecords.filter(r => r.type === 'entrada');
+            const todayExits = todayRecords.filter(r => r.type === 'salida');
+            
+            // Estadísticas generales
+            const totalStudents = students.length;
+            const totalRecords = attendanceRecords.length;
+            const uniqueStudentsToday = new Set(todayEntries.map(r => r.studentCode)).size;
+            
+            // Incidencias de hoy
+            const todayLates = todayEntries.filter(r => r.punctualityStatus === 'RETARDO').length;
+            const todayAbsences = todayEntries.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+            const todayNoUniform = todayEntries.filter(r => r.uniformComplete === false).length;
+            
+            document.getElementById('dashboardStats').innerHTML = `
+                <div class="stat-card">
+                    <h3>${totalStudents}</h3>
+                    <p>Total de Alumnos</p>
+                </div>
+                <div class="stat-card green">
+                    <h3>${uniqueStudentsToday}</h3>
+                    <p>Asistencia Hoy</p>
+                </div>
+                <div class="stat-card yellow">
+                    <h3>${todayLates}</h3>
+                    <p>Retardos Hoy</p>
+                </div>
+                <div class="stat-card red">
+                    <h3>${todayAbsences}</h3>
+                    <p>Faltas por Impuntualidad Hoy</p>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);">
+                    <h3>${todayNoUniform}</h3>
+                    <p>Sin Uniforme Hoy</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${totalRecords}</h3>
+                    <p>Total de Registros</p>
+                </div>
+            `;
+            
+            // Resumen del día
+            updateTodaySummary(todayRecords, uniqueStudentsToday);
+            
+            // Alertas recientes
+            updateRecentAlerts();
+        }
+
+        function updateTodaySummary(todayRecords, uniqueStudents) {
+            if (todayRecords.length === 0) {
+                document.getElementById('todaySummary').innerHTML = 
+                    '<p style="text-align: center; color: #999; padding: 20px;">No hay registros para hoy</p>';
+                return;
+            }
+            
+            const entries = todayRecords.filter(r => r.type === 'entrada');
+            const punctual = entries.filter(r => r.punctualityStatus === 'PUNTUAL').length;
+            const lates = entries.filter(r => r.punctualityStatus === 'RETARDO').length;
+            const absences = entries.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+            
+            document.getElementById('todaySummary').innerHTML = `
+                <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                    <div style="text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                        <h3 style="color: #28a745; font-size: 28px; margin-bottom: 5px;">${punctual}</h3>
+                        <p style="color: #666; font-size: 14px;">Puntuales</p>
+                    </div>
+                    <div style="text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                        <h3 style="color: #ffc107; font-size: 28px; margin-bottom: 5px;">${lates}</h3>
+                        <p style="color: #666; font-size: 14px;">Retardos</p>
+                    </div>
+                    <div style="text-align: center; padding: 15px; background: white; border-radius: 8px;">
+                        <h3 style="color: #dc3545; font-size: 28px; margin-bottom: 5px;">${absences}</h3>
+                        <p style="color: #666; font-size: 14px;">Faltas Impunt.</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateRecentAlerts() {
+            const today = new Date();
+            const last7Days = [];
+            
+            for (let i = 0; i < 7; i++) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                last7Days.push(date.toLocaleDateString('es-MX'));
+            }
+            
+            const recentIncidents = attendanceRecords.filter(r => 
+                last7Days.includes(r.date) && 
+                r.type === 'entrada' &&
+                (r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD' || 
+                 r.punctualityStatus === 'RETARDO' || 
+                 r.uniformComplete === false)
+            ).slice(0, 10);
+            
+            if (recentIncidents.length === 0) {
+                document.getElementById('recentAlerts').innerHTML = 
+                    '<p style="text-align: center; color: #28a745; padding: 20px;">✅ No hay incidencias recientes</p>';
+                return;
+            }
+            
+            document.getElementById('recentAlerts').innerHTML = recentIncidents.map(r => {
+                let badges = '';
+                if (r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') {
+                    badges += '<span class="incident-badge falta">❌ FALTA</span>';
+                }
+                if (r.punctualityStatus === 'RETARDO') {
+                    badges += '<span class="incident-badge retardo">⚠️ RETARDO</span>';
+                }
+                if (r.uniformComplete === false) {
+                    badges += '<span class="incident-badge uniforme">👔 SIN UNIFORME</span>';
+                }
+                
+                return `
+                    <div style="padding: 10px; border-bottom: 1px solid #e0e0e0;">
+                        <strong>${r.studentName}</strong> - ${r.date} ${r.time}
+                        <br>${badges}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ========== CONSULTA DE ALUMNOS ==========
+        function displayAllStudents() {
+            if (students.length === 0) {
+                document.getElementById('studentsResults').innerHTML = 
+                    '<div class="empty-state"><p>No hay alumnos registrados</p></div>';
+                return;
+            }
+            
+            displayStudentsList(students);
+        }
+
+        function searchStudent() {
+            const query = document.getElementById('studentSearch').value.toLowerCase();
+            const filtered = students.filter(s => 
+                s.name.toLowerCase().includes(query) || 
+                s.code.toLowerCase().includes(query)
+            );
+            displayStudentsList(filtered);
+        }
+
+        function filterStudents() {
+            const semester = document.getElementById('semesterFilter').value;
+            const group = document.getElementById('groupFilter').value;
+            const searchQuery = document.getElementById('studentSearch').value.toLowerCase();
+            
+            let filtered = students;
+            
+            if (semester) {
+                filtered = filtered.filter(s => s.semester === semester);
+            }
+            
+            if (group) {
+                filtered = filtered.filter(s => s.group === group);
+            }
+            
+            if (searchQuery) {
+                filtered = filtered.filter(s => 
+                    s.name.toLowerCase().includes(searchQuery) || 
+                    s.code.toLowerCase().includes(searchQuery)
+                );
+            }
+            
+            displayStudentsList(filtered);
+        }
+
+        function displayStudentsList(list) {
+            if (list.length === 0) {
+                document.getElementById('studentsResults').innerHTML = 
+                    '<div class="empty-state"><p>No se encontraron alumnos</p></div>';
+                return;
+            }
+            
+            // Calcular estadísticas de cada alumno
+            const studentsWithStats = list.map(student => {
+                const studentRecords = attendanceRecords.filter(r => r.studentCode === student.code);
+                const entries = studentRecords.filter(r => r.type === 'entrada');
+                const uniqueDays = new Set(entries.map(r => r.date)).size;
+                const punctual = entries.filter(r => r.punctualityStatus === 'PUNTUAL').length;
+                const lates = entries.filter(r => r.punctualityStatus === 'RETARDO').length;
+                const absences = entries.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+                
+                return {
+                    ...student,
+                    totalDays: uniqueDays,
+                    punctual,
+                    lates,
+                    absences
+                };
+            });
+            
+            document.getElementById('studentsResults').innerHTML = `
+                <h3 style="margin: 20px 0;">Resultados: ${list.length} alumno(s)</h3>
+                ${studentsWithStats.map(student => `
+                    <div class="student-card">
+                        <h3>${student.name}</h3>
+                        <div class="info-row">
+                            <div class="info-item">
+                                <strong>CURP:</strong> ${student.code}
+                            </div>
+                            <div class="info-item">
+                                <strong>Semestre:</strong> ${student.semester || 'N/A'}
+                            </div>
+                            <div class="info-item">
+                                <strong>Grupo:</strong> ${student.group || 'N/A'}
+                            </div>
+                        </div>
+                        <div class="info-row" style="margin-top: 10px;">
+                            <div class="info-item">
+                                <strong>Días asistidos:</strong> ${student.totalDays}
+                            </div>
+                            <div class="info-item">
+                                <strong>Puntuales:</strong> <span style="color: #28a745;">✅ ${student.punctual}</span>
+                            </div>
+                            <div class="info-item">
+                                <strong>Retardos:</strong> <span style="color: #ffc107;">⚠️ ${student.lates}</span>
+                            </div>
+                            <div class="info-item">
+                                <strong>Faltas:</strong> <span style="color: #dc3545;">❌ ${student.absences}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+        }
+
+        // ========== ASISTENCIA ==========
+        function filterAttendance() {
+            const dateStart = new Date(document.getElementById('dateStart').value);
+            const dateEnd = new Date(document.getElementById('dateEnd').value);
+            const searchQuery = document.getElementById('attendanceSearch').value.toLowerCase();
+            
+            let filtered = attendanceRecords;
+            
+            if (document.getElementById('dateStart').value && document.getElementById('dateEnd').value) {
+                filtered = filtered.filter(r => {
+                    const recordDate = parseDate(r.date);
+                    return recordDate >= dateStart && recordDate <= dateEnd;
+                });
+            }
+            
+            if (searchQuery) {
+                filtered = filtered.filter(r => 
+                    r.studentName.toLowerCase().includes(searchQuery) || 
+                    r.studentCode.toLowerCase().includes(searchQuery)
+                );
+            }
+            
+            displayAttendanceTable(filtered);
+        }
+
+        function displayAttendanceTable(records) {
+            if (records.length === 0) {
+                document.getElementById('attendanceResults').innerHTML = 
+                    '<div class="empty-state"><p>No hay registros para mostrar</p></div>';
+                return;
+            }
+            
+            // Agrupar por alumno y fecha
+            const grouped = {};
+            records.forEach(record => {
+                const key = `${record.studentCode}_${record.date}`;
+                if (!grouped[key]) {
+                    grouped[key] = {
+                        studentName: record.studentName,
+                        studentCode: record.studentCode,
+                        date: record.date,
+                        entrada: '',
+                        salida: '',
+                        punctualityStatus: '',
+                        uniformComplete: null
+                    };
+                }
+                
+                if (record.type === 'entrada') {
+                    grouped[key].entrada = record.time;
+                    grouped[key].punctualityStatus = record.punctualityStatus || '';
+                    grouped[key].uniformComplete = record.uniformComplete;
+                } else if (record.type === 'salida') {
+                    grouped[key].salida = record.time;
+                }
+            });
+            
+            const sortedRecords = Object.values(grouped).sort((a, b) => {
+                return parseDate(b.date) - parseDate(a.date);
+            });
+            
+            document.getElementById('attendanceResults').innerHTML = `
+                <h3 style="margin: 20px 0;">Mostrando ${sortedRecords.length} registro(s)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Alumno</th>
+                            <th>CURP</th>
+                            <th>Hora Entrada</th>
+                            <th>Estado</th>
+                            <th>Uniforme</th>
+                            <th>Hora Salida</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sortedRecords.map(record => {
+                            let rowClass = '';
+                            if (record.punctualityStatus === 'PUNTUAL') {
+                                rowClass = 'highlight-green';
+                            } else if (record.punctualityStatus === 'RETARDO') {
+                                rowClass = 'highlight-yellow';
+                            } else if (record.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') {
+                                rowClass = 'highlight-red';
+                            }
+                            
+                            let statusCell = '<span style="color: #999;">-</span>';
+                            if (record.punctualityStatus === 'PUNTUAL') {
+                                statusCell = '<span style="color: #28a745; font-weight: bold;">✅ PUNTUAL</span>';
+                            } else if (record.punctualityStatus === 'RETARDO') {
+                                statusCell = '<span style="color: #ff9800; font-weight: bold;">⚠️ RETARDO</span>';
+                            } else if (record.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') {
+                                statusCell = '<span style="color: #dc3545; font-weight: bold;">❌ FALTA</span>';
+                            }
+                            
+                            let uniformCell = '<span style="color: #999;">-</span>';
+                            if (record.uniformComplete === true) {
+                                uniformCell = '<span style="color: #28a745; font-weight: bold;">✅ SÍ</span>';
+                            } else if (record.uniformComplete === false) {
+                                uniformCell = '<span style="color: #dc3545; font-weight: bold;">❌ NO</span>';
+                            }
+                            
+                            return `
+                                <tr class="${rowClass}">
+                                    <td>${record.date}</td>
+                                    <td><strong>${record.studentName}</strong></td>
+                                    <td>${record.studentCode}</td>
+                                    <td>${record.entrada || '-'}</td>
+                                    <td>${statusCell}</td>
+                                    <td>${uniformCell}</td>
+                                    <td>${record.salida || '-'}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function exportAttendanceToCSV() {
+            const records = attendanceRecords;
+            
+            if (records.length === 0) {
+                alert('No hay registros para exportar');
+                return;
+            }
+            
+            const grouped = {};
+            records.forEach(record => {
+                const key = `${record.studentCode}_${record.date}`;
+                if (!grouped[key]) {
+                    grouped[key] = {
+                        studentName: record.studentName,
+                        studentCode: record.studentCode,
+                        date: record.date,
+                        entrada: '',
+                        salida: '',
+                        punctualityStatus: '',
+                        uniformComplete: ''
+                    };
+                }
+                
+                if (record.type === 'entrada') {
+                    grouped[key].entrada = record.time;
+                    grouped[key].punctualityStatus = record.punctualityStatus || '';
+                    if (record.uniformComplete === true) {
+                        grouped[key].uniformComplete = 'SÍ';
+                    } else if (record.uniformComplete === false) {
+                        grouped[key].uniformComplete = 'NO';
+                    }
+                } else if (record.type === 'salida') {
+                    grouped[key].salida = record.time;
+                }
+            });
+            
+            let csv = 'Fecha,Alumno,CURP,Hora Entrada,Estado,Uniforme,Hora Salida\n';
+            Object.values(grouped).forEach(record => {
+                csv += `${record.date},${record.studentName},${record.studentCode},${record.entrada},${record.punctualityStatus},${record.uniformComplete},${record.salida}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `asistencia_consulta_${new Date().toISOString().split('T')[0]}.csv`);
+            link.click();
+        }
+
+        // ========== INCIDENCIAS ==========
+        function filterIncidents() {
+            const dateStart = new Date(document.getElementById('incidentDateStart').value);
+            const dateEnd = new Date(document.getElementById('incidentDateEnd').value);
+            const incidentType = document.getElementById('incidentType').value;
+            
+            let filtered = attendanceRecords.filter(r => r.type === 'entrada');
+            
+            if (document.getElementById('incidentDateStart').value && document.getElementById('incidentDateEnd').value) {
+                filtered = filtered.filter(r => {
+                    const recordDate = parseDate(r.date);
+                    return recordDate >= dateStart && recordDate <= dateEnd;
+                });
+            }
+            
+            // Filtrar solo incidencias
+            filtered = filtered.filter(r => 
+                r.punctualityStatus === 'RETARDO' || 
+                r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD' || 
+                r.uniformComplete === false
+            );
+            
+            // Filtrar por tipo
+            if (incidentType) {
+                if (incidentType === 'falta') {
+                    filtered = filtered.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD');
+                } else if (incidentType === 'retardo') {
+                    filtered = filtered.filter(r => r.punctualityStatus === 'RETARDO');
+                } else if (incidentType === 'uniforme') {
+                    filtered = filtered.filter(r => r.uniformComplete === false);
+                }
+            }
+            
+            displayIncidentsStats(filtered);
+            displayIncidentsTable(filtered);
+        }
+
+        function displayIncidentsStats(incidents) {
+            const totalFaltas = incidents.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+            const totalRetardos = incidents.filter(r => r.punctualityStatus === 'RETARDO').length;
+            const totalSinUniforme = incidents.filter(r => r.uniformComplete === false).length;
+            const totalAlumnos = new Set(incidents.map(r => r.studentCode)).size;
+            
+            document.getElementById('incidentsStats').innerHTML = `
+                <div class="stat-card red">
+                    <h3>${totalFaltas}</h3>
+                    <p>Faltas por Impuntualidad</p>
+                </div>
+                <div class="stat-card yellow">
+                    <h3>${totalRetardos}</h3>
+                    <p>Retardos</p>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);">
+                    <h3>${totalSinUniforme}</h3>
+                    <p>Sin Uniforme</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${totalAlumnos}</h3>
+                    <p>Alumnos con Incidencias</p>
+                </div>
+            `;
+        }
+
+        function displayIncidentsTable(incidents) {
+            if (incidents.length === 0) {
+                document.getElementById('incidentsResults').innerHTML = 
+                    '<div class="status-box success">✅ No hay incidencias en el periodo seleccionado</div>';
+                return;
+            }
+            
+            document.getElementById('incidentsResults').innerHTML = `
+                <h3 style="margin: 20px 0;">Detalle de Incidencias: ${incidents.length} registro(s)</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Alumno</th>
+                            <th>CURP</th>
+                            <th>Hora</th>
+                            <th>Incidencias</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${incidents.map(record => {
+                            let badges = '';
+                            if (record.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') {
+                                badges += '<span class="incident-badge falta">❌ FALTA POR IMPUNTUALIDAD</span>';
+                            }
+                            if (record.punctualityStatus === 'RETARDO') {
+                                badges += '<span class="incident-badge retardo">⚠️ RETARDO</span>';
+                            }
+                            if (record.uniformComplete === false) {
+                                badges += '<span class="incident-badge uniforme">👔 SIN UNIFORME</span>';
+                            }
+                            
+                            return `
+                                <tr>
+                                    <td>${record.date}</td>
+                                    <td><strong>${record.studentName}</strong></td>
+                                    <td>${record.studentCode}</td>
+                                    <td>${record.time}</td>
+                                    <td>${badges}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function exportIncidentsPDF() {
+            const dateStart = document.getElementById('incidentDateStart').value;
+            const dateEnd = document.getElementById('incidentDateEnd').value;
+            
+            let filtered = attendanceRecords.filter(r => r.type === 'entrada');
+            
+            if (dateStart && dateEnd) {
+                const start = new Date(dateStart);
+                const end = new Date(dateEnd);
+                filtered = filtered.filter(r => {
+                    const recordDate = parseDate(r.date);
+                    return recordDate >= start && recordDate <= end;
+                });
+            }
+            
+            filtered = filtered.filter(r => 
+                r.punctualityStatus === 'RETARDO' || 
+                r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD' || 
+                r.uniformComplete === false
+            );
+            
+            if (filtered.length === 0) {
+                alert('No hay incidencias para exportar');
+                return;
+            }
+            
+            const totalFaltas = filtered.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+            const totalRetardos = filtered.filter(r => r.punctualityStatus === 'RETARDO').length;
+            const totalSinUniforme = filtered.filter(r => r.uniformComplete === false).length;
+            
+            const htmlContent = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+                body{font-family:Arial,sans-serif;margin:40px}
+                .header{text-align:center;margin-bottom:30px;border-bottom:3px solid #0A6EB4;padding-bottom:20px}
+                .header h1{color:#0A6EB4;margin:0}.header h2{color:#666;margin:10px 0;font-weight:normal}
+                .summary{background:#f8f9fa;padding:20px;border-radius:10px;margin:20px 0}
+                .summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-top:15px}
+                .summary-item{text-align:center;padding:15px;background:white;border-radius:8px;border:2px solid #e0e0e0}
+                .summary-item h3{font-size:32px;margin:0 0 5px 0}
+                .summary-item.falta h3{color:#dc3545}
+                .summary-item.retardo h3{color:#ff9800}
+                .summary-item.uniforme h3{color:#ffc107}
+                table{width:100%;border-collapse:collapse;margin:20px 0}
+                table th,table td{padding:12px;text-align:left;border-bottom:1px solid #e0e0e0}
+                table th{background:#0A6EB4;color:white}
+                .badge{display:inline-block;padding:5px 10px;border-radius:5px;font-size:12px;font-weight:bold;margin-right:5px}
+                .badge.falta{background:#f8d7da;color:#721c24}
+                .badge.retardo{background:#fff3cd;color:#856404}
+                .badge.uniforme{background:#fff3e0;color:#f57c00}
+            </style></head><body>
+                <div class="header">
+                    <h1>COLEGIO LEONARD EULERD</h1>
+                    <h2>Reporte de Incidencias</h2>
+                    <p>Periodo: ${dateStart || 'Inicio'} al ${dateEnd || 'Hoy'}</p>
+                </div>
+                <div class="summary">
+                    <h3 style="text-align:center;color:#0A6EB4;margin-top:0">Resumen de Incidencias</h3>
+                    <div class="summary-grid">
+                        <div class="summary-item falta"><h3>${totalFaltas}</h3><p>Faltas por Impuntualidad</p></div>
+                        <div class="summary-item retardo"><h3>${totalRetardos}</h3><p>Retardos</p></div>
+                        <div class="summary-item uniforme"><h3>${totalSinUniforme}</h3><p>Sin Uniforme</p></div>
+                    </div>
+                </div>
+                <h3>Detalle de Incidencias</h3>
+                <table>
+                    <thead><tr><th>Fecha</th><th>Alumno</th><th>CURP</th><th>Hora</th><th>Incidencias</th></tr></thead>
+                    <tbody>
+                        ${filtered.map(r => {
+                            let badges = '';
+                            if (r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') {
+                                badges += '<span class="badge falta">❌ FALTA</span>';
+                            }
+                            if (r.punctualityStatus === 'RETARDO') {
+                                badges += '<span class="badge retardo">⚠️ RETARDO</span>';
+                            }
+                            if (r.uniformComplete === false) {
+                                badges += '<span class="badge uniforme">👔 SIN UNIFORME</span>';
+                            }
+                            return `<tr><td>${r.date}</td><td>${r.studentName}</td><td>${r.studentCode}</td><td>${r.time}</td><td>${badges}</td></tr>`;
+                        }).join('')}
+                    </tbody>
+                </table>
+                <p style="text-align:center;color:#666;margin-top:40px;">
+                    Documento generado el ${new Date().toLocaleString('es-MX')}<br>
+                    <i>"Estudia y Vencerás"</i>
+                </p>
+            </body></html>`;
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(htmlContent);
+            printWindow.document.close();
+            printWindow.onload = function() {
+                setTimeout(() => { printWindow.print(); }, 250);
+            };
+        }
+
+        // ========== REPORTES ==========
+        function generateAttendanceReport() {
+            const dateStart = new Date(document.getElementById('reportDateStart').value);
+            const dateEnd = new Date(document.getElementById('reportDateEnd').value);
+            
+            if (!document.getElementById('reportDateStart').value || !document.getElementById('reportDateEnd').value) {
+                showStatus('attendanceReportResults', '⚠️ Por favor seleccione las fechas', 'warning');
+                return;
+            }
+            
+            const filtered = attendanceRecords.filter(r => {
+                const recordDate = parseDate(r.date);
+                return recordDate >= dateStart && recordDate <= dateEnd;
+            });
+            
+            if (filtered.length === 0) {
+                document.getElementById('attendanceReportResults').innerHTML = 
+                    '<div class="status-box warning">⚠️ No hay registros en el periodo seleccionado</div>';
+                return;
+            }
+            
+            const studentStats = {};
+            students.forEach(student => {
+                const studentRecords = filtered.filter(r => r.studentCode === student.code && r.type === 'entrada');
+                const uniqueDays = new Set(studentRecords.map(r => r.date)).size;
+                const punctual = studentRecords.filter(r => r.punctualityStatus === 'PUNTUAL').length;
+                const lates = studentRecords.filter(r => r.punctualityStatus === 'RETARDO').length;
+                const absences = studentRecords.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+                const withUniform = studentRecords.filter(r => r.uniformComplete === true).length;
+                const withoutUniform = studentRecords.filter(r => r.uniformComplete === false).length;
+                
+                // Calcular días hábiles en el periodo
+                let workDays = 0;
+                let currentDate = new Date(dateStart);
+                while (currentDate <= dateEnd) {
+                    const dayOfWeek = currentDate.getDay();
+                    if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+                        workDays++;
+                    }
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+                
+                const percentage = workDays > 0 ? ((uniqueDays / workDays) * 100).toFixed(1) : 0;
+                
+                studentStats[student.code] = {
+                    name: student.name,
+                    code: student.code,
+                    semester: student.semester,
+                    group: student.group,
+                    daysAttended: uniqueDays,
+                    workDays: workDays,
+                    percentage: percentage,
+                    punctual,
+                    lates,
+                    absences,
+                    withUniform,
+                    withoutUniform
+                };
+            });
+            
+            const sorted = Object.values(studentStats).sort((a, b) => 
+                parseFloat(b.percentage) - parseFloat(a.percentage)
+            );
+            
+            document.getElementById('attendanceReportResults').innerHTML = `
+                <h3 style="margin: 20px 0;">Reporte de Asistencia - ${dateStart.toLocaleDateString('es-MX')} a ${dateEnd.toLocaleDateString('es-MX')}</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Alumno</th>
+                            <th>CURP</th>
+                            <th>Sem./Grupo</th>
+                            <th>Días Asistidos</th>
+                            <th>% Asistencia</th>
+                            <th>Puntuales</th>
+                            <th>Retardos</th>
+                            <th>Faltas</th>
+                            <th>Con Uniforme</th>
+                            <th>Sin Uniforme</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sorted.map(s => {
+                            const percentage = parseFloat(s.percentage);
+                            let rowClass = '';
+                            if (percentage >= 90 && s.lates === 0 && s.absences === 0) {
+                                rowClass = 'highlight-green';
+                            } else if (percentage >= 70) {
+                                rowClass = 'highlight-yellow';
+                            } else if (percentage < 70) {
+                                rowClass = 'highlight-red';
+                            }
+                            
+                            return `
+                                <tr class="${rowClass}">
+                                    <td><strong>${s.name}</strong></td>
+                                    <td>${s.code}</td>
+                                    <td>${s.semester}° ${s.group}</td>
+                                    <td>${s.daysAttended} / ${s.workDays}</td>
+                                    <td><strong>${s.percentage}%</strong></td>
+                                    <td>✅ ${s.punctual}</td>
+                                    <td>⚠️ ${s.lates}</td>
+                                    <td>❌ ${s.absences}</td>
+                                    <td>👔 ${s.withUniform}</td>
+                                    <td>⚠️ ${s.withoutUniform}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function generateStudentHistory() {
+            const searchValue = document.getElementById('studentHistorySearch').value;
+            
+            if (!searchValue) {
+                showStatus('studentHistoryResults', '⚠️ Por favor busque un alumno', 'warning');
+                return;
+            }
+            
+            // Extraer código del formato "Nombre - CURP"
+            const code = searchValue.includes(' - ') ? searchValue.split(' - ')[1].trim() : searchValue.trim();
+            
+            const student = students.find(s => 
+                s.code.toLowerCase() === code.toLowerCase() ||
+                s.name.toLowerCase().includes(searchValue.toLowerCase())
+            );
+            
+            if (!student) {
+                showStatus('studentHistoryResults', '❌ Alumno no encontrado', 'error');
+                return;
+            }
+            
+            const studentRecords = attendanceRecords.filter(r => r.studentCode === student.code);
+            
+            if (studentRecords.length === 0) {
+                document.getElementById('studentHistoryResults').innerHTML = `
+                    <div class="student-card">
+                        <h3>${student.name}</h3>
+                        <p>CURP: ${student.code} | Semestre: ${student.semester} | Grupo: ${student.group}</p>
+                        <div class="status-box warning" style="margin-top: 15px;">
+                            ⚠️ No hay registros de asistencia para este alumno
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Estadísticas generales
+            const entries = studentRecords.filter(r => r.type === 'entrada');
+            const uniqueDays = new Set(entries.map(r => r.date)).size;
+            const punctual = entries.filter(r => r.punctualityStatus === 'PUNTUAL').length;
+            const lates = entries.filter(r => r.punctualityStatus === 'RETARDO').length;
+            const absences = entries.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+            const withUniform = entries.filter(r => r.uniformComplete === true).length;
+            const withoutUniform = entries.filter(r => r.uniformComplete === false).length;
+            
+            // Agrupar por fecha
+            const grouped = {};
+            studentRecords.forEach(record => {
+                if (!grouped[record.date]) {
+                    grouped[record.date] = {
+                        date: record.date,
+                        entrada: '',
+                        salida: '',
+                        punctualityStatus: '',
+                        uniformComplete: null
+                    };
+                }
+                
+                if (record.type === 'entrada') {
+                    grouped[record.date].entrada = record.time;
+                    grouped[record.date].punctualityStatus = record.punctualityStatus;
+                    grouped[record.date].uniformComplete = record.uniformComplete;
+                } else {
+                    grouped[record.date].salida = record.time;
+                }
+            });
+            
+            const sortedRecords = Object.values(grouped).sort((a, b) => 
+                parseDate(b.date) - parseDate(a.date)
+            );
+            
+            document.getElementById('studentHistoryResults').innerHTML = `
+                <div class="student-card">
+                    <h3>${student.name}</h3>
+                    <div class="info-row">
+                        <div class="info-item"><strong>CURP:</strong> ${student.code}</div>
+                        <div class="info-item"><strong>Semestre:</strong> ${student.semester}</div>
+                        <div class="info-item"><strong>Grupo:</strong> ${student.group}</div>
+                    </div>
+                </div>
+                
+                <div class="stats-grid" style="margin: 20px 0;">
+                    <div class="stat-card green">
+                        <h3>${uniqueDays}</h3>
+                        <p>Días Asistidos</p>
+                    </div>
+                    <div class="stat-card green" style="background: linear-gradient(135deg, #28a745 0%, #218838 100%);">
+                        <h3>${punctual}</h3>
+                        <p>Puntuales</p>
+                    </div>
+                    <div class="stat-card yellow">
+                        <h3>${lates}</h3>
+                        <p>Retardos</p>
+                    </div>
+                    <div class="stat-card red">
+                        <h3>${absences}</h3>
+                        <p>Faltas Impunt.</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>${withUniform}</h3>
+                        <p>Con Uniforme</p>
+                    </div>
+                    <div class="stat-card" style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);">
+                        <h3>${withoutUniform}</h3>
+                        <p>Sin Uniforme</p>
+                    </div>
+                </div>
+                
+                <h3>Historial de Asistencia</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Hora Entrada</th>
+                            <th>Estado</th>
+                            <th>Uniforme</th>
+                            <th>Hora Salida</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sortedRecords.map(r => {
+                            let rowClass = '';
+                            if (r.punctualityStatus === 'PUNTUAL') rowClass = 'highlight-green';
+                            else if (r.punctualityStatus === 'RETARDO') rowClass = 'highlight-yellow';
+                            else if (r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') rowClass = 'highlight-red';
+                            
+                            let statusCell = '-';
+                            if (r.punctualityStatus === 'PUNTUAL') {
+                                statusCell = '<span style="color: #28a745; font-weight: bold;">✅ PUNTUAL</span>';
+                            } else if (r.punctualityStatus === 'RETARDO') {
+                                statusCell = '<span style="color: #ff9800; font-weight: bold;">⚠️ RETARDO</span>';
+                            } else if (r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD') {
+                                statusCell = '<span style="color: #dc3545; font-weight: bold;">❌ FALTA</span>';
+                            }
+                            
+                            let uniformCell = '-';
+                            if (r.uniformComplete === true) {
+                                uniformCell = '<span style="color: #28a745; font-weight: bold;">✅ SÍ</span>';
+                            } else if (r.uniformComplete === false) {
+                                uniformCell = '<span style="color: #dc3545; font-weight: bold;">❌ NO</span>';
+                            }
+                            
+                            return `
+                                <tr class="${rowClass}">
+                                    <td>${r.date}</td>
+                                    <td>${r.entrada || '-'}</td>
+                                    <td>${statusCell}</td>
+                                    <td>${uniformCell}</td>
+                                    <td>${r.salida || '-'}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function generateWeeklyReport() {
+            const weekInput = document.getElementById('weekSelect').value;
+            
+            if (!weekInput) {
+                showStatus('weeklyReportResults', '⚠️ Por favor seleccione una semana', 'warning');
+                return;
+            }
+            
+            const [year, week] = weekInput.split('-W');
+            const weekStart = getDateOfISOWeek(parseInt(week), parseInt(year));
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekEnd.getDate() + 6);
+            
+            const filtered = attendanceRecords.filter(r => {
+                const recordDate = parseDate(r.date);
+                const dayOfWeek = recordDate.getDay();
+                return recordDate >= weekStart && recordDate <= weekEnd && dayOfWeek >= 1 && dayOfWeek <= 5;
+            });
+            
+            if (filtered.length === 0) {
+                document.getElementById('weeklyReportResults').innerHTML = 
+                    '<div class="status-box warning">⚠️ No hay registros para la semana seleccionada</div>';
+                return;
+            }
+            
+            const studentStats = {};
+            students.forEach(student => {
+                const studentRecords = filtered.filter(r => r.studentCode === student.code && r.type === 'entrada');
+                const uniqueDays = new Set(studentRecords.map(r => r.date)).size;
+                const punctual = studentRecords.filter(r => r.punctualityStatus === 'PUNTUAL').length;
+                const lates = studentRecords.filter(r => r.punctualityStatus === 'RETARDO').length;
+                const absences = studentRecords.filter(r => r.punctualityStatus === 'FALTA POR IMPUNTUALIDAD').length;
+                
+                const percentage = ((uniqueDays / 5) * 100).toFixed(1);
+                
+                studentStats[student.code] = {
+                    name: student.name,
+                    daysAttended: uniqueDays,
+                    percentage,
+                    punctual,
+                    lates,
+                    absences
+                };
+            });
+            
+            const sorted = Object.values(studentStats).sort((a, b) => 
+                parseFloat(b.percentage) - parseFloat(a.percentage)
+            );
+            
+            document.getElementById('weeklyReportResults').innerHTML = `
+                <h3 style="margin: 20px 0;">Reporte Semanal - Semana ${week} de ${year}</h3>
+                <p style="text-align: center; color: #666; margin-bottom: 20px;">
+                    ${weekStart.toLocaleDateString('es-MX')} al ${weekEnd.toLocaleDateString('es-MX')}
+                </p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Alumno</th>
+                            <th>Días Asistidos</th>
+                            <th>% Asistencia</th>
+                            <th>Puntuales</th>
+                            <th>Retardos</th>
+                            <th>Faltas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${sorted.map(s => {
+                            const percentage = parseFloat(s.percentage);
+                            let rowClass = '';
+                            if (percentage >= 90 && s.lates === 0 && s.absences === 0) {
+                                rowClass = 'highlight-green';
+                            } else if (percentage >= 70) {
+                                rowClass = 'highlight-yellow';
+                            } else if (percentage < 70) {
+                                rowClass = 'highlight-red';
+                            }
+                            
+                            return `
+                                <tr class="${rowClass}">
+                                    <td><strong>${s.name}</strong></td>
+                                    <td>${s.daysAttended} / 5</td>
+                                    <td><strong>${s.percentage}%</strong></td>
+                                    <td>✅ ${s.punctual}</td>
+                                    <td>⚠️ ${s.lates}</td>
+                                    <td>❌ ${s.absences}</td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function getDateOfISOWeek(week, year) {
+            const simple = new Date(year, 0, 1 + (week - 1) * 7);
+            const dow = simple.getDay();
+            const ISOweekStart = simple;
+            if (dow <= 4) {
+                ISOweekStart.setDate(simple.getDate() - simple.getDay() + 1);
+            } else {
+                ISOweekStart.setDate(simple.getDate() + 8 - simple.getDay());
+            }
+            return ISOweekStart;
+        }
+    </script>
+</body>
+</html>
