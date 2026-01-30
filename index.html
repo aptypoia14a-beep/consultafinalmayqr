@@ -518,9 +518,12 @@
                 <button class="btn btn-success" onclick="saveConfig()">💾 Guardar y Conectar</button>
                 <button class="btn btn-primary" onclick="testConnection()">🔌 Probar Conexión</button>
                 <button class="btn btn-primary" onclick="loadAllData()">🔄 Cargar Todos los Datos</button>
+                <button class="btn btn-warning" onclick="debugConnection()">🔍 Ver Diagnóstico</button>
             </div>
             
             <div id="configStatus"></div>
+            
+            <div id="debugInfo" style="display: none; background: #f8f9fa; padding: 15px; border-radius: 10px; margin-top: 20px; font-family: monospace; font-size: 12px; max-height: 400px; overflow-y: auto;"></div>
         </div>
         
         <!-- TAB: DASHBOARD -->
@@ -689,8 +692,17 @@
 
         // ========== INICIALIZACIÓN ==========
         window.onload = function() {
+            console.log('🚀 Iniciando sistema de reportes...');
             loadConfig();
             setDefaultDates();
+            
+            // Si hay URL guardada, intentar conectar automáticamente
+            if (webAppUrl) {
+                console.log('🔌 URL encontrada, conectando automáticamente...');
+                setTimeout(() => {
+                    testConnection();
+                }, 500);
+            }
         };
 
         function setDefaultDates() {
@@ -737,23 +749,49 @@
             showStatus('configStatus', '🔄 Probando conexión...', 'info');
             
             try {
-                const response = await fetch(webAppUrl + '?action=getStudents');
+                // Agregar timeout de 10 segundos
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
+                
+                const response = await fetch(webAppUrl + '?action=getStudents', {
+                    method: 'GET',
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
                 const data = await response.json();
+                console.log('Respuesta de conexión:', data);
                 
                 if (data.success) {
                     isConnected = true;
                     updateConnectionStatus(true);
-                    showStatus('configStatus', '✅ Conexión exitosa con Google Sheets', 'success');
+                    showStatus('configStatus', '✅ Conexión exitosa. Cargando datos...', 'success');
                     await loadAllData();
                 } else {
                     isConnected = false;
                     updateConnectionStatus(false);
-                    showStatus('configStatus', '❌ Error al conectar: ' + data.error, 'error');
+                    showStatus('configStatus', '❌ Error al conectar: ' + (data.error || 'Error desconocido'), 'error');
                 }
             } catch (error) {
                 isConnected = false;
                 updateConnectionStatus(false);
-                showStatus('configStatus', '❌ Error de conexión: ' + error.message, 'error');
+                console.error('Error de conexión:', error);
+                
+                let errorMsg = '❌ Error de conexión: ';
+                if (error.name === 'AbortError') {
+                    errorMsg += 'Tiempo de espera agotado. Verifique la URL.';
+                } else if (error.message.includes('Failed to fetch')) {
+                    errorMsg += 'No se puede conectar. Verifique la URL y los permisos del script.';
+                } else {
+                    errorMsg += error.message;
+                }
+                
+                showStatus('configStatus', errorMsg, 'error');
             } finally {
                 showLoading(false);
             }
@@ -767,24 +805,58 @@
             }
             
             showLoading(true);
+            console.log('🔄 Iniciando carga de datos desde Google Sheets...');
+            console.log('URL:', webAppUrl);
             
             try {
                 // Cargar alumnos
-                const studentsResponse = await fetch(webAppUrl + '?action=getStudents');
+                console.log('📥 Cargando alumnos...');
+                const studentsResponse = await fetch(webAppUrl + '?action=getStudents', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                if (!studentsResponse.ok) {
+                    throw new Error(`Error HTTP al cargar alumnos: ${studentsResponse.status}`);
+                }
+                
                 const studentsData = await studentsResponse.json();
+                console.log('Respuesta alumnos:', studentsData);
                 
                 if (studentsData.success) {
                     students = studentsData.students || [];
                     console.log('✅ Alumnos cargados:', students.length);
+                    console.log('Primeros 3 alumnos:', students.slice(0, 3));
+                } else {
+                    console.error('❌ Error en respuesta de alumnos:', studentsData);
+                    students = [];
                 }
                 
                 // Cargar registros
-                const recordsResponse = await fetch(webAppUrl + '?action=getRecords');
+                console.log('📥 Cargando registros...');
+                const recordsResponse = await fetch(webAppUrl + '?action=getRecords', {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                if (!recordsResponse.ok) {
+                    throw new Error(`Error HTTP al cargar registros: ${recordsResponse.status}`);
+                }
+                
                 const recordsData = await recordsResponse.json();
+                console.log('Respuesta registros:', recordsData);
                 
                 if (recordsData.success) {
                     attendanceRecords = recordsData.records || [];
                     console.log('✅ Registros cargados:', attendanceRecords.length);
+                    console.log('Primeros 3 registros:', attendanceRecords.slice(0, 3));
+                } else {
+                    console.error('❌ Error en respuesta de registros:', recordsData);
+                    attendanceRecords = [];
                 }
                 
                 // Actualizar datalist para búsquedas
@@ -793,11 +865,29 @@
                 // Actualizar dashboard
                 updateDashboard();
                 
-                showStatus('configStatus', `✅ Datos cargados: ${students.length} alumnos y ${attendanceRecords.length} registros`, 'success');
+                // Mostrar mensaje de éxito
+                const message = `✅ Datos cargados exitosamente:<br>` +
+                              `📚 ${students.length} alumnos<br>` +
+                              `📊 ${attendanceRecords.length} registros`;
+                showStatus('configStatus', message, 'success');
+                
+                // Si no hay datos, mostrar advertencia
+                if (students.length === 0 && attendanceRecords.length === 0) {
+                    showStatus('configStatus', 
+                        '⚠️ Conexión exitosa pero no hay datos en Google Sheets.<br>' +
+                        'Asegúrese de que el sistema de asistencia haya guardado información primero.', 
+                        'warning');
+                }
                 
             } catch (error) {
-                console.error('Error cargando datos:', error);
-                showStatus('configStatus', '❌ Error cargando datos: ' + error.message, 'error');
+                console.error('❌ Error cargando datos:', error);
+                showStatus('configStatus', 
+                    `❌ Error cargando datos: ${error.message}<br>` +
+                    'Verifique que:<br>' +
+                    '1. La URL sea correcta<br>' +
+                    '2. El script tenga permisos de "Anyone" puede acceder<br>' +
+                    '3. Haya datos en el Google Sheet', 
+                    'error');
             } finally {
                 showLoading(false);
             }
@@ -1858,6 +1948,121 @@
                 ISOweekStart.setDate(simple.getDate() + 8 - simple.getDay());
             }
             return ISOweekStart;
+        }
+
+        // ========== FUNCIÓN DE DIAGNÓSTICO ==========
+        async function debugConnection() {
+            const debugDiv = document.getElementById('debugInfo');
+            debugDiv.style.display = 'block';
+            
+            let info = '🔍 DIAGNÓSTICO DEL SISTEMA\n';
+            info += '═'.repeat(60) + '\n\n';
+            
+            info += '📋 CONFIGURACIÓN:\n';
+            info += `URL guardada: ${webAppUrl || 'NO CONFIGURADA'}\n`;
+            info += `Estado conexión: ${isConnected ? '✅ CONECTADO' : '❌ DESCONECTADO'}\n`;
+            info += `Alumnos en memoria: ${students.length}\n`;
+            info += `Registros en memoria: ${attendanceRecords.length}\n\n`;
+            
+            if (!webAppUrl) {
+                info += '❌ ERROR: No hay URL configurada\n';
+                info += '➡️ SOLUCIÓN: Configure la URL en el campo arriba\n';
+                debugDiv.innerHTML = `<pre>${info}</pre>`;
+                return;
+            }
+            
+            info += '🔄 PROBANDO CONEXIÓN...\n\n';
+            debugDiv.innerHTML = `<pre>${info}</pre>`;
+            
+            try {
+                // Test 1: Verificar URL
+                info += '1️⃣ Verificando URL...\n';
+                info += `   URL: ${webAppUrl}\n`;
+                
+                if (!webAppUrl.includes('script.google.com')) {
+                    info += '   ⚠️ La URL no parece ser de Google Apps Script\n';
+                }
+                
+                debugDiv.innerHTML = `<pre>${info}</pre>`;
+                
+                // Test 2: Probar getStudents
+                info += '\n2️⃣ Consultando alumnos...\n';
+                debugDiv.innerHTML = `<pre>${info}</pre>`;
+                
+                const studentsUrl = webAppUrl + '?action=getStudents';
+                info += `   URL completa: ${studentsUrl}\n`;
+                
+                const studentsResponse = await fetch(studentsUrl);
+                info += `   Estado HTTP: ${studentsResponse.status} ${studentsResponse.statusText}\n`;
+                
+                const studentsText = await studentsResponse.text();
+                info += `   Respuesta (primeros 200 chars): ${studentsText.substring(0, 200)}\n`;
+                
+                try {
+                    const studentsData = JSON.parse(studentsText);
+                    info += `   ✅ JSON válido\n`;
+                    info += `   success: ${studentsData.success}\n`;
+                    info += `   Alumnos encontrados: ${studentsData.students?.length || 0}\n`;
+                    
+                    if (studentsData.students && studentsData.students.length > 0) {
+                        info += `   Primer alumno: ${JSON.stringify(studentsData.students[0], null, 2)}\n`;
+                    }
+                } catch (e) {
+                    info += `   ❌ ERROR: Respuesta no es JSON válido\n`;
+                    info += `   ${e.message}\n`;
+                }
+                
+                debugDiv.innerHTML = `<pre>${info}</pre>`;
+                
+                // Test 3: Probar getRecords
+                info += '\n3️⃣ Consultando registros...\n';
+                debugDiv.innerHTML = `<pre>${info}</pre>`;
+                
+                const recordsUrl = webAppUrl + '?action=getRecords';
+                info += `   URL completa: ${recordsUrl}\n`;
+                
+                const recordsResponse = await fetch(recordsUrl);
+                info += `   Estado HTTP: ${recordsResponse.status} ${recordsResponse.statusText}\n`;
+                
+                const recordsText = await recordsResponse.text();
+                info += `   Respuesta (primeros 200 chars): ${recordsText.substring(0, 200)}\n`;
+                
+                try {
+                    const recordsData = JSON.parse(recordsText);
+                    info += `   ✅ JSON válido\n`;
+                    info += `   success: ${recordsData.success}\n`;
+                    info += `   Registros encontrados: ${recordsData.records?.length || 0}\n`;
+                    
+                    if (recordsData.records && recordsData.records.length > 0) {
+                        info += `   Primer registro: ${JSON.stringify(recordsData.records[0], null, 2)}\n`;
+                    }
+                } catch (e) {
+                    info += `   ❌ ERROR: Respuesta no es JSON válido\n`;
+                    info += `   ${e.message}\n`;
+                }
+                
+                info += '\n' + '═'.repeat(60) + '\n';
+                info += '🎯 DIAGNÓSTICO COMPLETADO\n\n';
+                
+                if (students.length === 0 && attendanceRecords.length === 0) {
+                    info += '⚠️ POSIBLES PROBLEMAS:\n';
+                    info += '1. Las hojas de Google Sheets están vacías\n';
+                    info += '2. El sistema de asistencia no ha guardado datos\n';
+                    info += '3. Los permisos del script no están configurados\n\n';
+                    info += '💡 SOLUCIONES:\n';
+                    info += '1. Verifique que el Google Sheet tenga datos\n';
+                    info += '2. Use primero el sistema de asistencia para registrar alumnos\n';
+                    info += '3. En Apps Script: Implementar → Nueva implementación → "Anyone" puede acceder\n';
+                }
+                
+            } catch (error) {
+                info += '\n❌ ERROR DURANTE DIAGNÓSTICO:\n';
+                info += `   ${error.message}\n`;
+                info += `   Stack: ${error.stack}\n`;
+            }
+            
+            debugDiv.innerHTML = `<pre>${info}</pre>`;
+            debugDiv.scrollTop = debugDiv.scrollHeight;
         }
     </script>
 </body>
